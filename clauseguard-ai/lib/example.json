@@ -1,0 +1,58 @@
+[
+  {
+    "rule": 0,
+    "index": 2,
+    "status": "Deviation",
+    "reason": "Termination for convenience requires only 7 days instead of the required 30 days.",
+    "edit": "1. Term and Termination. This Agreement shall commence on the Effective Date and continue for an initial term of 12 months, automatically renewing for successive 12-month terms unless either party provides written notice of non-renewal at least 30 days prior to the end of the then-current term. Either party may terminate for convenience upon 30 days' written notice.",
+    "risk": "High"
+  },
+  {
+    "rule": 1,
+    "index": 2,
+    "status": "Review",
+    "reason": "Auto-renewal notice period is 10 days instead of the required 30 days. Confirm penalty-free cancellation.",
+    "edit": "1. Term and Termination. This Agreement shall commence on the Effective Date and continue for an initial term of 12 months, automatically renewing for successive 12-month terms unless either party provides written notice of non-renewal at least 30 days prior to the end of the then-current term. Either party may terminate for convenience upon 30 days' written notice.",
+    "risk": "High"
+  },
+  {
+    "rule": 2,
+    "index": 3,
+    "status": "Review",
+    "reason": "Payment terms are 15 days which is shorter than the minimum Net 30 policy. Manual verification required by policy or validation checks.",
+    "edit": "2. Fees and Payment. Customer shall pay all invoiced amounts within 30 days of receipt. Late payments shall accrue interest at 2% per month.",
+    "risk": "Medium"
+  },
+  {
+    "rule": 3,
+    "index": 4,
+    "status": "Review",
+    "reason": "The cap is within the 12-month maximum. Review the scope of the damages exclusions separately.",
+    "edit": "",
+    "risk": "High"
+  },
+  {
+    "rule": 4,
+    "index": 5,
+    "status": "Deviation",
+    "reason": "Indemnification is one-sided with no obligations from Vendor.",
+    "edit": "4. Indemnification. Customer shall indemnify, defend, and hold harmless Vendor from and against any and all claims, damages, liabilities, and expenses arising out of Customer's use of the services. Vendor shall indemnify, defend, and hold harmless Customer from and against any and all claims, damages, liabilities, and expenses arising out of Vendor's breach or intellectual property infringement.",
+    "risk": "High"
+  },
+  {
+    "rule": 5,
+    "index": 6,
+    "status": "Review",
+    "reason": "Data ownership is assigned to Vendor instead of Zycus or its customer. Verify separate vendor reuse rights.",
+    "edit": "5. Data Ownership. All data, insights, and derivative works generated through Vendor's platform in connection with the services shall be owned by Zycus or its customer, and Vendor may use such data to improve its products and services generally.",
+    "risk": "High"
+  },
+  {
+    "rule": 6,
+    "index": 7,
+    "status": "Review",
+    "reason": "Governing law defaults to vendor's home forum which violates the neutral jurisdiction policy.",
+    "edit": "",
+    "risk": "Medium"
+  }
+]
