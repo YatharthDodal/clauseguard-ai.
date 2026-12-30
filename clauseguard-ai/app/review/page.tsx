@@ -1,6 +1,7 @@
 "use client";
 import { Desk, Signals, Snapshot, Rail, RecordData } from "./desk";
 import "./desk.css";
+import "./portfolio.css";
 import { Editor, confidence, readResult } from "./tools";
 import { useEffect, useState } from "react";
 import {
@@ -237,7 +238,11 @@ export default function Page() {
     O(false);
     V("Review");
     E("");
-    M("Restored from a saved snapshot. Exports use a rebuilt layout.");
+    M(
+      r.demo
+        ? "Fictional example · Reanalyze to run a fresh Gemini review."
+        : "Restored from a saved snapshot. Exports use a rebuilt layout.",
+    );
   }
   const tabs = ["All", "Deviation", "Review", "Pass"];
   return (
@@ -285,7 +290,8 @@ export default function Page() {
             <small>PROCUREMENT WORKSPACE</small>
             <h1>Start a contract review</h1>
             <p>
-              Gemini will check your contract against{" "}
+              Find policy gaps, review proposed edits and export a marked-up
+              agreement. Gemini checks{" "}
               {settings.filter((r) => r.enabled).length} active{" "}
               {JSON.stringify(settings) === JSON.stringify(defaults)
                 ? "Zycus"
@@ -359,7 +365,7 @@ export default function Page() {
             <div className="bar">
               <div>
                 <small>
-                  GEMINI REVIEW　 /　{" "}
+                  {info.demo ? "EXAMPLE REVIEW" : "GEMINI REVIEW"}　 /　{" "}
                   {JSON.stringify(applied) === JSON.stringify(defaults)
                     ? "ZYCUS"
                     : "CUSTOM"}
@@ -391,7 +397,10 @@ export default function Page() {
                 New review
               </button>
               <button
-                disabled={busy}
+                disabled={busy || !!info.demo}
+                title={
+                  info.demo ? "Reanalyze before saving an example" : undefined
+                }
                 onClick={() => {
                   if (
                     confirm(
@@ -441,6 +450,10 @@ export default function Page() {
               </button>
             </div>
             {message && <p role="status">{message}</p>}
+            <p className="featureIntro">
+              Select a finding to inspect the evidence. Accept, edit or keep the
+              original wording before exporting.
+            </p>
             <Snapshot record={record} />
             {info.complete === false && (
               <p role="alert">

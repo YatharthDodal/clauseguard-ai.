@@ -103,3 +103,9 @@ The default workspace runs without cloud storage. To enable cloud snapshots, app
 Contracts then offers email sign-in and explicit private saves. Each row contains a review snapshot and the applied policy version. Row-level policies restrict read, insert and delete access by user ID. Sign-out does not erase local snapshots. The account protects cloud records only. The review endpoint remains available to demo visitors.
 
 Run tests/desk.cjs with Node against the development server on port 3020 or set BASE_URL. It uses live Gemini requests and Chrome.
+
+## Explore before uploading
+
+Dashboard and Contracts open with five clearly marked fictional examples when there are no local saves. Switch to My reviews to see only your saved work. Example records are illustrative and excluded from personal metrics and cloud saves. Reanalyze an example to create a fresh Gemini review. The Review screen starts empty.
+
+Run node tests/portfolio.cjs with the app running on port 3027 or set BASE_URL to your local server. This browser test does not call Gemini.

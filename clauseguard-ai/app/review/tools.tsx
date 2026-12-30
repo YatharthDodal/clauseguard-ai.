@@ -22,6 +22,10 @@ export function Editor({
       }}
     >
       <h1>Contract playbook</h1>
+      <p className="featureIntro">
+        Set the rules Gemini checks during review. Adjust limits or import
+        policies, then enable the rules you want to use.
+      </p>
       <label>
         Import policies from DOCX or PDF
         <input

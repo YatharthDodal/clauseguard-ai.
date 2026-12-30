@@ -1,3 +1,4 @@
+import { Portfolio, Preview, intros } from "./portfolio";
 import { Cloud } from "./cloud";
 import { useState } from "react";
 import {
@@ -22,6 +23,7 @@ import { readResult } from "./tools";
 import Theme from "../theme";
 
 export type RecordData = {
+  demo?: boolean;
   title: string;
   lines: string[];
   rows: Finding[];
@@ -85,11 +87,9 @@ export function Rail({
           )}
           <button
             className={view === name ? "current" : ""}
-            disabled={busy || (!has && ![0, 1, 2, 7].includes(i))}
+            disabled={busy}
             title={
-              !has && ![0, 1, 2, 7].includes(i)
-                ? "Start a review to unlock"
-                : name
+              !has && ![0, 1, 2, 7].includes(i) ? "Preview this feature" : name
             }
             onClick={() => go(name)}
           >
@@ -257,99 +257,38 @@ export function Desk({
       W("");
     }
   }
-  const stats = [
-    ["Saved reviews", history.length],
-    [
-      "High-risk findings",
-      history
-        .flatMap((x) => x.rows)
-        .filter((x) => x.risk === "High" && x.status !== "Pass").length,
-    ],
-    [
-      "Awaiting review",
-      history
-        .flatMap((x) => x.rows)
-        .filter((x) => x.status === "Review" && !x.decision).length,
-    ],
-    [
-      "Accepted edits",
-      history.reduce(
-        (a, x) =>
-          a +
-          new Set(
-            x.rows.filter((f) => f.decision === "Accepted").map((f) => f.index),
-          ).size,
-        0,
-      ),
-    ],
-  ];
   return (
     <div className="desk">
-      <small>CLAUSEGUARD　 /　 {view.toUpperCase()}</small>
+      <small>CLAUSEGUARD　 /　 WORKSPACE</small>
       <h1>{view}</h1>
+      <p className="featureIntro">{intros[view]}</p>
       {["Dashboard", "Contracts"].includes(view) ? (
         <>
           {view === "Contracts" && <Cloud current={r} restore={restore} />}
-          {view === "Dashboard" && (
-            <div className="metrics">
-              {stats.map(([label, n]) => (
-                <div key={label}>
-                  <b>{n}</b>
-                  {label}
-                </div>
-              ))}
-            </div>
-          )}
-          <section>
-            {history.length > 0 && view === "Dashboard" && (
-              <>
-                <h2>Risk distribution</h2>
-                {["High", "Medium", "Low"].map((level) => {
-                  const all = history
-                    .flatMap((x) => x.rows)
-                    .filter((x) => x.status !== "Pass");
-                  const count = all.filter((f) => f.risk === level).length;
-                  return (
-                    <div key={level} className="distribution">
-                      {level}
-                      <progress value={count} max={all.length || 1} />
-                      {count}
-                    </div>
-                  );
-                })}
-              </>
-            )}
-            <h2>Saved reviews</h2>
-            <p>
-              Only reviews you save in this browser appear here. Restoring one
-              replaces the workspace. Original files are not stored.
-            </p>
-            {!history.length && (
-              <button className="primary" onClick={() => go("Review")}>
-                Go to workspace <ArrowRight />
-              </button>
-            )}
-            {history.map((h, i) => (
-              <div className="record" key={i}>
-                <FileText />
-                <div>
-                  <b>{h.title}</b>
-                  <p>
-                    {new Date(h.date).toLocaleString()} · Risk{" "}
-                    {score(h.rows) ?? "—"}/100
-                  </p>
-                </div>
-                <button onClick={() => restore(h)}>Open</button>
-                <button aria-label="Delete review" onClick={() => remove(i)}>
-                  <Trash2 />
-                </button>
-              </div>
-            ))}
-          </section>
+          <Portfolio
+            dashboard={view === "Dashboard"}
+            history={history}
+            restore={restore}
+            remove={remove}
+            go={go}
+            score={score}
+          />
         </>
+      ) : !r.lines.length ? (
+        <Preview
+          view={view}
+          go={go}
+          restore={(x) => {
+            restore(x);
+            go(view);
+          }}
+        />
       ) : (
         <>
-          <p>{r.title}</p>
+          <p className="contextTitle">
+            {r.demo ? "Example agreement · " : ""}
+            {r.title}
+          </p>
           {view === "Risk report" && (
             <>
               <button className="primary" onClick={() => window.print()}>

@@ -1,4 +1,6 @@
 "use client";
+import { Cloud as CloudIcon } from "lucide-react";
+
 import { createClient } from "@supabase/supabase-js";
 import { useState, useEffect } from "react";
 import type { RecordData } from "./desk";
@@ -37,8 +39,14 @@ export function Cloud({
   }, [user]);
   if (!client) return null;
   return (
-    <section>
-      <h2>Private cloud snapshots</h2>
+    <section className="cloudPanel">
+      <div className="cloudHeading">
+        <CloudIcon />
+        <div>
+          <h2>Private cloud snapshots</h2>
+          <p>Sign in to save and reopen your reviews across devices.</p>
+        </div>
+      </div>
       {!user ? (
         <form
           onSubmit={async (e) => {
@@ -58,7 +66,7 @@ export function Cloud({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <button>Send sign-in link</button>
+          <button className="primary">Send sign-in link</button>
         </form>
       ) : (
         <>
@@ -76,7 +84,7 @@ export function Cloud({
               Sign out
             </button>
             <button
-              disabled={!current.lines.length}
+              disabled={!current.lines.length || !!current.demo}
               onClick={async () => {
                 if (
                   !confirm(
@@ -118,7 +126,8 @@ export function Cloud({
           ))}
         </>
       )}
-      <p role="status">{message}</p>
+      {message && <p role="status">{message}</p>}
     </section>
   );
 }
+
