@@ -19,7 +19,7 @@ const steps = [
   [
     FileUp,
     "Start with a contract",
-    "Open the Northwind sample or upload a Word agreement. The browser extracts the text and sends it to Gemini through the Next.js server.",
+    "Open the Northwind sample or upload a DOCX or searchable PDF. The browser extracts the text and sends it to Gemini through the Next.js server.",
   ],
   [
     ListChecks,
@@ -28,8 +28,8 @@ const steps = [
   ],
   [
     FileDown,
-    "Return a Word draft",
-    "Export the changes you approved as native Word revisions. Your counterparty can accept or reject each change in Word.",
+    "Export Word or PDF",
+    "Export the changes you approved as native Word revisions. For a clean copy, select Export PDF and choose Save as PDF.",
   ],
 ] as const;
 const agents = [
@@ -43,7 +43,23 @@ const agents = [
   ],
   [
     "Redlining",
-    "The third agent drafts replacements for eligible paragraphs. The server combines linked findings into one drafting request and checks proposed edits before displaying them.",
+    "The drafting agent proposes replacements for eligible paragraphs. The server combines linked findings into one drafting request and checks proposed edits before displaying them.",
+  ],
+  [
+    "Risk intelligence",
+    "Identify the parties and commercial terms, then connect obligations to their business impact.",
+  ],
+  [
+    "Conflict detection",
+    "Check the whole agreement for contradictory language. Each conflict must cite both passages.",
+  ],
+  [
+    "Independent verification",
+    "A separate Gemini call checks edits for omissions and invented terms. Failed edits get one correction opportunity or go to human review.",
+  ],
+  [
+    "Negotiation",
+    "Request a prioritized negotiation plan and an editable email draft. You decide what to share.",
   ],
 ];
 export default function Home() {
@@ -109,7 +125,7 @@ export default function Home() {
           <div>
             <div className="eyebrow">System architecture</div>
             <h2>
-              Three agents.
+              Seven agents.
               <br />
               You make the call.
             </h2>
@@ -151,7 +167,7 @@ export default function Home() {
             ],
             [
               "Where does my contract go?",
-              "Mammoth extracts text in your browser. Running a review sends that text through the server to Google’s Gemini API. Use only documents you are authorized to share. The sample runs through the same live review as uploaded contracts.",
+              "Mammoth and PDF.js extract text in your browser. Running a review sends that text through the server to Google’s Gemini API. Use only documents you are authorized to share. The sample runs through the same live review as uploaded contracts.",
             ],
             [
               "Will Word keep my formatting?",
@@ -179,4 +195,3 @@ export default function Home() {
     </div>
   );
 }
-

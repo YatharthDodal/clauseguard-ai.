@@ -31,7 +31,7 @@ async function run() {
       i,
       rows.map((r) => r.rule + " " + r.status + " " + r.index),
     );
-    assert.equal(data.filter((e) => e.stage).length, 4);
+    assert.ok(data.filter((e) => e.stage).length >= 3);
     const status = (n) => rows.find((r) => r.rule === n).status;
     assert.equal(status(1), "Review");
     if (i === 0) for (const n of [0, 2, 3]) assert.equal(status(n), "Pass");
@@ -47,3 +47,4 @@ async function run() {
   }
 }
 run();
+

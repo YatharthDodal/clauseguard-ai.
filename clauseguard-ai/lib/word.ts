@@ -119,6 +119,7 @@ export async function patchOriginal(file: File, lines: string[], parts: Parts) {
     runs.forEach((r) => r.remove());
     let offset = 0,
       k = 0;
+    let deletedStyle: Element | undefined;
     for (const segment of diffWordsWithSpace(
       raw,
       raw.replace(lines[i], () =>
@@ -128,6 +129,8 @@ export async function patchOriginal(file: File, lines: string[], parts: Parts) {
           .join(""),
       ),
     )) {
+      if (!segment.added)
+        deletedStyle = segment.removed ? spans[k]?.style : undefined;
       let parent = p;
       if (segment.added || segment.removed) {
         parent = xml.createElementNS(ns, segment.added ? "w:ins" : "w:del");
@@ -147,7 +150,8 @@ export async function patchOriginal(file: File, lines: string[], parts: Parts) {
           ? rest.length
           : Math.min(rest.length, span.length - offset);
         const r = xml.createElementNS(ns, "w:r");
-        if (span.style) r.append(span.style.cloneNode(true));
+        const style = segment.added && deletedStyle ? deletedStyle : span.style;
+        if (style) r.append(style.cloneNode(true));
         const t = xml.createElementNS(
           ns,
           segment.removed ? "w:delText" : "w:t",

@@ -6,39 +6,49 @@ ClauseGuard helps procurement teams review vendor agreements against the Zycus T
 
 ## Try a review
 
-1. Open the workspace and choose **Try Zycus sample** or upload a DOCX. Both paths start a fresh Gemini review.
+1. Open the workspace and choose **Try Zycus sample** or upload a DOCX or searchable PDF. Both paths start a fresh Gemini review.
 2. Open **Agent activity** to inspect the completed stages. Select a finding to compare its source, playbook rule, and proposed language.
 3. Accept or edit a suggestion, or keep the original wording. Decisions apply to the whole paragraph, including linked findings.
 4. Choose **Export Word**. Only accepted edits appear as native revisions. In Word, use **Review → All Markup** to inspect them.
-5. To test a policy change, set the termination minimum to 60 days in **Playbook**, save, and reanalyze. The Harborline agreement's 45-day notice meets the default 30-day minimum but falls short of 60.
+5. Choose **Export PDF** for a clean copy with accepted edits. Use Save as PDF in the browser print dialog. Unchanged PDF uploads download directly. Edited PDFs require a rebuilt layout and browser pagination may differ from Word.
+6. To test a policy change, set the termination minimum to 60 days in **Playbook**, save, and reanalyze. The Harborline agreement's 45-day notice meets the default 30-day minimum but falls short of 60.
 
 Reanalyzing replaces existing decisions. Export your work first.
 
+## Review workspace
+
+- **Risk report** shows the contract snapshot, conflicting passages, policy coverage and printable risk assessment. Use the browser's Save as PDF option.
+- **Compare** reruns the same playbook against an uploaded revision or the current accepted edits. Changes are summarized per rule.
+- **Ask contract** requires matching source quotes. **Negotiation** prepares editable talking points and a vendor email draft. No email is sent.
+- **Save review** stores a local snapshot including contract text and decisions. **Contracts** opens or deletes snapshots. **Dashboard** aggregates saved reviews. Source attachments are not retained, so exports after restoration use a rebuilt layout.
+- **Playbook** imports candidate rules from Word or searchable PDF. Imported rules start disabled. Check and enable them before saving.
+
 ## How a review runs
 
-```mermaid
+~~~mermaid
 flowchart TD
-    A[DOCX text or sample] --> B[Next.js orchestrator]
-    B --> C[1. Extract evidence]
-    C --> D{Exact quote verified?}
-    D -->|No| R[Human review]
-    D -->|Yes| E[2. Assess compliance]
-    P[Active playbook] --> E
-    E --> F[Check thresholds and escalation rules]
-    F -->|Pass| W[Review workspace]
-    F -->|Unresolved| R
-    F -->|Eligible edit| G[3. Draft paragraph redline]
-    G --> V{Replacement checks pass?}
-    V -->|No| R
-    V -->|Yes| W
-    R --> W
-    W --> H[Reviewer decisions]
-    H --> I[Word tracked changes]
-```
+    A[Contract and selected playbook] --> B[Extraction]
+    A --> C[Risk intelligence]
+    A --> D[Conflict detection]
+    B --> E[Quote matching and compliance]
+    E --> F[Policy checks and redlining]
+    F --> G[Aggregate findings]
+    C --> G
+    D --> G
+    G --> H[Independent verifier]
+    H -->|One correction if eligible| I[Redraft and recheck]
+    I --> J[Reviewer]
+    H --> J
+    G -->|Escalation| J
+    J --> K[Word or PDF]
+    A -->|On demand| L[Negotiation agent]
+~~~
 
-The [orchestrator](lib/orchestrator.ts) runs three specialized [Gemini agents](lib/agents) with separate instructions and Zod output schemas. It skips stages when there is no verified evidence or eligible edit. The [API route](app/api/analyze/route.ts) streams newline-delimited JSON progress events to the React workspace.
+The [analysis coordinator](lib/agents/intelligence.ts) runs risk and conflict detection alongside the [policy pipeline](lib/orchestrator.ts). Seven Gemini roles share a model with separate prompts. The [API](app/api/analyze/route.ts) streams stages, and the activity log shows timings and failed or skipped checks. Separate verification can still share errors with the drafting model.
 
-Mammoth extracts text in the browser. The [Word exporter](lib/word.ts) patches compatible DOCX files using JSZip and WordprocessingML. For complex layouts, the reviewer can opt into a rebuilt text-only document with tracked revisions. That fallback omits images, comments and prior revisions.
+Evidence points are heuristic. A verified quote contributes 25, a clear finding 20, a numeric check 20, independent approval 20 and conflict consistency 15. Unsupported checks earn zero. Mandatory review overrides scores. The risk index averages the highest severity per rule with verified evidence (100 high, 60 medium, 30 low, 0 pass). Missing evidence is tracked separately.
+
+Mammoth and PDF.js extract text in the browser. The [Word exporter](lib/word.ts) patches compatible DOCX files using JSZip and WordprocessingML. For complex layouts, the reviewer can opt into a rebuilt text-only document with tracked revisions. That fallback omits images, comments and prior revisions.
 
 ### How to interpret findings
 
@@ -80,7 +90,16 @@ Import the repository as a Next.js project, use the repository root, and set `GE
 ## Data handling and limits
 
 - Use fictional or authorized agreements. Extracted contract text and active policies are processed through the server and Google Gemini.
-- Review decisions live in browser memory. Playbook and theme preferences use local storage. There is no review database or sign-in.
-- DOCX uploads are limited to 5 MB, 300 paragraphs and 35,000 characters. Scans and image-only contracts need text extraction first.
+- Review decisions live in browser memory. Playbook and theme preferences use local storage. Saving a snapshot persists contract text and decisions in this browser until deleted. Use a trusted device.
+- DOCX and PDF uploads are limited to 5 MB, 300 paragraphs and 35,000 characters. Scans and image-only contracts need text extraction first.
 - Request limits are per server instance. A public deployment can consume the owner's Gemini quota. Add authentication and shared rate limiting before using it with sensitive contracts.
 - This prototype supports human review. It does not provide legal approval.
+
+
+## Optional Supabase accounts
+
+The default workspace runs without cloud storage. To enable cloud snapshots, apply [supabase.sql](supabase.sql) in a new Supabase project. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in your environment, allow the deployment URL ending in /review as an authentication redirect, enable email sign-in and rebuild. Never put a service-role key in the browser.
+
+Contracts then offers email sign-in and explicit private saves. Each row contains a review snapshot and the applied policy version. Row-level policies restrict read, insert and delete access by user ID. Sign-out does not erase local snapshots. The account protects cloud records only. The review endpoint remains available to demo visitors.
+
+Run tests/desk.cjs with Node against the development server on port 3020 or set BASE_URL. It uses live Gemini requests and Chrome.

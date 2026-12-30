@@ -1,5 +1,6 @@
 "use client";
-import Theme from "../theme";
+import { Desk, Signals, Snapshot, Rail, RecordData } from "./desk";
+import "./desk.css";
 import { Editor, confidence, readResult } from "./tools";
 import { useEffect, useState } from "react";
 import {
@@ -19,12 +20,22 @@ import sample from "../../lib/sample.json";
 
 import { Finding, defaults, policies } from "../../lib/policy";
 export default function Page() {
+  const [view, V] = useState("Review"),
+    [history, H] = useState<RecordData[]>([]),
+    [info, I] = useState<Partial<RecordData>>({}),
+    [audit, U] = useState<string[]>([]),
+    [message, M] = useState("");
+  const book = view === "Playbook";
+  function B(open: boolean) {
+    V(open ? "Playbook" : "Review");
+  }
   const [settings, setSettings] = useState(defaults),
     [applied, setApplied] = useState(defaults),
     [steps, setSteps] = useState<string[]>([]);
   const rules = policies(applied);
   useEffect(() => {
     try {
+      H(JSON.parse(localStorage.getItem("cg-records") || "[]"));
       const stored = localStorage.getItem("cg-book-v1");
       if (stored) setSettings(JSON.parse(stored));
     } catch {}
@@ -37,7 +48,6 @@ export default function Page() {
     [title, T] = useState(""),
     [active, A] = useState(0),
     [filter, F] = useState("All"),
-    [book, B] = useState(false),
     [busy, W] = useState(false),
     [error, E] = useState(""),
     [original, O] = useState(false);
@@ -48,16 +58,21 @@ export default function Page() {
     try {
       let data = lines.length ? lines : sample;
       if (file) {
-        if (file.size > 5000000) throw Error("Choose a DOCX under 5 MB.");
-        const raw = (
-          await (
-            await import("mammoth")
-          ).extractRawText({ arrayBuffer: await file.arrayBuffer() })
-        ).value;
-        data = raw
-          .split(/\n/)
-          .map((x) => x.trim())
-          .filter(Boolean);
+        if (file.size > 5000000)
+          throw Error("Choose a DOCX or PDF under 5 MB.");
+        if (/\.pdf$/i.test(file.name)) {
+          data = await (await import("../../lib/pdf")).extractPdf(file);
+        } else {
+          const raw = (
+            await (
+              await import("mammoth")
+            ).extractRawText({ arrayBuffer: await file.arrayBuffer() })
+          ).value;
+          data = raw
+            .split(/\n/)
+            .map((x) => x.trim())
+            .filter(Boolean);
+        }
         if (
           data.some(
             (x) => x.startsWith("Track B") && x.includes("Sample Input Pack"),
@@ -83,12 +98,19 @@ export default function Page() {
       L(data);
       R(result.findings);
       setTrace(result.trace);
+      I({
+        snapshot: result.snapshot,
+        conflicts: result.conflicts,
+        complete: result.complete,
+      });
+      U([new Date().toLocaleString() + " · Review completed"]);
+      M("");
       if (!file && !lines.length) T("Vendor Services Agreement");
       A(0);
       F("All");
       O(false);
       B(false);
-      if (file) T(file.name.replace(/\.docx$/i, ""));
+      if (file) T(file.name.replace(/\.(docx|pdf)$/i, ""));
     } catch (e) {
       E(e instanceof Error ? e.message : "Review failed");
     } finally {
@@ -96,6 +118,14 @@ export default function Page() {
     }
   }
   function decide(f: Finding, decision: string, edit = f.edit) {
+    if (
+      decision === "Accepted" &&
+      f.status === "Review" &&
+      !confirm(
+        "This clause needs human review. Confirm the required approvals before accepting this edit.",
+      )
+    )
+      return;
     const linked = rows.filter((x) => x.index === f.index && x !== f);
     if (
       decision &&
@@ -106,6 +136,18 @@ export default function Page() {
       )
     )
       return;
+    M("");
+    U((a) => [
+      ...a,
+      new Date().toLocaleString() +
+        " · " +
+        rules[f.rule][0] +
+        " · paragraph " +
+        (f.index + 1) +
+        " · " +
+        (decision || "Undone") +
+        (edit !== f.edit ? " · manually edited" : ""),
+    ]);
     R(
       rows.map((x) =>
         x === f || (x.index === f.index && x.index >= 0)
@@ -114,65 +156,121 @@ export default function Page() {
       ),
     );
   }
-  async function download() {
+  async function download(pdf = false) {
     setExporting(true);
     E("");
     try {
       const { changes, patchOriginal, buildDraft } =
         await import("../../lib/word");
       const parts = changes(lines, rows);
-      let blob = source
-        ? await patchOriginal(source, lines, parts).catch(() => undefined)
-        : undefined;
+      const isPdf = source?.name.toLowerCase().endsWith(".pdf");
+      const unchanged = !parts.some((p) => p.some((x) => x.added || x.removed));
+      let blob: Blob | undefined =
+        source && unchanged && pdf === !!isPdf
+          ? source
+          : source && !isPdf
+            ? await patchOriginal(source, lines, parts).catch(() => undefined)
+            : undefined;
       if (!blob) {
         if (
           source &&
           !confirm(
-            "The original layout could not be preserved. Export a new Word document using only the reviewed text and tracked changes? Images, comments and existing revisions will be omitted.",
+            "The source layout cannot be preserved. Rebuild the " +
+              (pdf ? "PDF" : "Word document") +
+              " from the reviewed text? Images, comments and prior revisions will be omitted.",
           )
         )
           return;
         blob = await buildDraft(parts);
       }
+      if (pdf && blob !== source) {
+        await (await import("../../lib/pdf")).printDraft(blob, title);
+        return;
+      }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = title + " - review.docx";
+      a.download = title + (pdf ? " - review.pdf" : " - review.docx");
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch {
-      E("Word export failed. Please retry.");
+      E((pdf ? "PDF" : "Word") + " export failed. Please retry.");
     } finally {
       setExporting(false);
     }
   }
+  const record: RecordData = {
+    ...info,
+    title,
+    lines,
+    rows,
+    applied,
+    trace,
+    audit,
+    date: new Date().toISOString(),
+  };
+  function persist(records: RecordData[]) {
+    try {
+      localStorage.setItem("cg-records", JSON.stringify(records));
+      H(records);
+      return true;
+    } catch {
+      alert("Browser storage full or disabled. No changes saved.");
+      return false;
+    }
+  }
+  function restore(r: RecordData) {
+    if (
+      lines.length &&
+      !confirm("Replace the active review with this snapshot?")
+    )
+      return;
+    I(r);
+    T(r.title);
+    L(r.lines);
+    R(r.rows);
+    setApplied(r.applied);
+    setTrace(r.trace);
+    U(r.audit);
+    setSource(undefined);
+    A(0);
+    F("All");
+    O(false);
+    V("Review");
+    E("");
+    M("Restored from a saved snapshot. Exports use a rebuilt layout.");
+  }
   const tabs = ["All", "Deviation", "Review", "Pass"];
   return (
     <>
-      <header>
-        <a href="/" style={{ color: "inherit", textDecoration: "none" }}>
-          <strong>
-            <ShieldCheck />
-            ClauseGuard
-          </strong>
-        </a>
-        <button className={!book ? "nav on" : "nav"} onClick={() => B(false)}>
-          <Columns2 />
-          Review
-        </button>
-        <button
-          disabled={busy}
-          className={book ? "nav on" : "nav"}
-          onClick={() => B(true)}
-        >
-          <BookOpen />
-          Playbook
-        </button>
-        <div style={{ marginLeft: "auto" }}>
-          <Theme />
-        </div>
-      </header>
-      <main>
-        {book ? (
+      <Rail has={!!lines.length} view={view} go={V} busy={busy || exporting} />
+      <main className="workspace">
+        {!book && view !== "Review" ? (
+          <Desk
+            key={view}
+            view={view}
+            record={record}
+            history={history}
+            restore={restore}
+            remove={(i) => {
+              if (confirm("Delete this saved review from this browser?"))
+                persist(history.filter((_, j) => i !== j));
+            }}
+            go={V}
+            jump={(i) => {
+              V("Review");
+              F("All");
+              A(i);
+              setTimeout(() => {
+                document
+                  .getElementById("row" + i)
+                  ?.scrollIntoView({ block: "nearest" });
+                document
+                  .getElementById("line" + rows[i].index)
+                  ?.scrollIntoView({ block: "nearest" });
+              }, 80);
+            }}
+          />
+        ) : book ? (
           <Editor
             book={settings}
             save={(b) => {
@@ -184,8 +282,8 @@ export default function Page() {
           />
         ) : !lines.length ? (
           <div className="startReview">
-            <small>CONTRACT REVIEW</small>
-            <h1>Start a new review</h1>
+            <small>PROCUREMENT WORKSPACE</small>
+            <h1>Start a contract review</h1>
             <p>
               Gemini will check your contract against{" "}
               {settings.filter((r) => r.enabled).length} active{" "}
@@ -198,12 +296,12 @@ export default function Page() {
               <div>
                 <Upload />
                 <h2>Use your own contract</h2>
-                <p>Choose a Word document up to 5 MB.</p>
+                <p>Choose a DOCX or searchable PDF up to 5 MB.</p>
                 <input
                   type="file"
                   id="agreement"
                   hidden
-                  accept=".docx"
+                  accept=".docx,.pdf"
                   disabled={busy}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
@@ -243,7 +341,7 @@ export default function Page() {
                       ))
                     : "Preparing document…"}
                   <progress
-                    max="4"
+                    max="5"
                     value={steps.length ? steps.length - 0.5 : 0}
                   />
                 </div>
@@ -283,11 +381,29 @@ export default function Page() {
                   R([]);
                   setSource(undefined);
                   setTrace([]);
+                  I({});
+                  M("");
+                  U([]);
                   T("");
                   E("");
                 }}
               >
                 New review
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Store this contract text, decisions and findings in this browser until you delete the saved review?",
+                    )
+                  ) {
+                    if (persist([record, ...history]))
+                      M("Saved in Contracts on this device.");
+                  }
+                }}
+              >
+                Save review
               </button>
               <button disabled={busy} onClick={() => run()}>
                 <RotateCw />
@@ -295,12 +411,12 @@ export default function Page() {
               </button>
               <label>
                 <Upload />
-                Upload DOCX
+                Upload file
                 <input
                   type="file"
                   hidden
-                  disabled={busy}
-                  accept=".docx"
+                  disabled={busy || exporting}
+                  accept=".docx,.pdf"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) run(f);
@@ -311,16 +427,35 @@ export default function Page() {
               <button
                 className="primary"
                 disabled={busy || exporting}
-                onClick={download}
+                onClick={() => download()}
               >
                 <Download />
                 {exporting ? "Exporting…" : "Export Word"}
               </button>
+              <button
+                disabled={busy || exporting}
+                onClick={() => download(true)}
+              >
+                <Download />
+                Export PDF
+              </button>
             </div>
+            {message && <p role="status">{message}</p>}
+            <Snapshot record={record} />
+            {info.complete === false && (
+              <p role="alert">
+                Conflict check incomplete. Confirm all clauses manually.
+              </p>
+            )}
+            {!!info.conflicts?.length && (
+              <button onClick={() => V("Risk report")}>
+                {info.conflicts.length} cross-clause conflicts · Inspect
+              </button>
+            )}
             <footer>
               Uploads send extracted text to Gemini for review. New reviews
-              replace current decisions. Word tracks only edits you accept here
-              (.docx).
+              replace current decisions. Word tracks accepted edits. For a clean
+              PDF, choose Save as PDF in the print dialog. Pagination may vary.
             </footer>
             {busy && (
               <>
@@ -334,7 +469,7 @@ export default function Page() {
                       ))
                     : "Preparing document…"}
                   <progress
-                    max="4"
+                    max="5"
                     value={steps.length ? steps.length - 0.5 : 0}
                   />
                 </div>
@@ -485,6 +620,12 @@ export default function Page() {
                               : "EVIDENCE MATCHED"}
                           </small>
                           <p>{f.reason}</p>
+                          {f.impact && (
+                            <p>
+                              <b>{f.category} impact</b> · {f.impact}
+                            </p>
+                          )}
+                          <Signals f={f} />
                           <p className="confidence">{confidence(f)}</p>
                           {f.quote && (
                             <details>

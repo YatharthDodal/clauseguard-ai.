@@ -1,3 +1,4 @@
+import { invoke, extractFile } from "./desk";
 import { useState } from "react";
 import { Book, defaults, policies, Finding } from "../../lib/policy";
 export function Editor({
@@ -7,6 +8,7 @@ export function Editor({
   book: Book;
   save: (b: Book) => void;
 }) {
+  const [note, N] = useState("");
   const [draft, set] = useState(book);
   function change(i: number, patch: Partial<Book[number]>) {
     set(draft.map((r, j) => (i === j ? { ...r, ...patch } : r)));
@@ -20,6 +22,41 @@ export function Editor({
       }}
     >
       <h1>Contract playbook</h1>
+      <label>
+        Import policies from DOCX or PDF
+        <input
+          type="file"
+          hidden
+          accept=".pdf,.docx"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            e.target.value = "";
+            N("Extracting policies with Gemini…");
+            try {
+              const result = await invoke(
+                await extractFile(file),
+                draft,
+                "import",
+              );
+              const items = result.items.slice(0, 15 - draft.length);
+              set([
+                ...draft,
+                ...items.map((x: any) => ({ ...x, enabled: false, limit: 0 })),
+              ]);
+              N(
+                items.length +
+                  " of " +
+                  result.items.length +
+                  " proposals added below. Review and enable each before saving. Maximum 15 rules.",
+              );
+            } catch (e) {
+              N("Import failed. Check the document and retry.");
+            }
+          }}
+        />
+      </label>
+      <p role="status">{note}</p>
       <p>
         Saved in this browser. New reviews use your saved policies. Existing
         findings keep the rules used for that review.
@@ -134,7 +171,8 @@ export async function readResult(res: Response, step: (s: string) => void) {
       buffer = buffer.slice(pos + 1);
       if (event.error) throw Error(event.error);
       if (event.stage) step(event.stage);
-      if (event.findings) return event;
+      if (event.findings || event.items || event.answer || event.email)
+        return event;
     }
   }
 }

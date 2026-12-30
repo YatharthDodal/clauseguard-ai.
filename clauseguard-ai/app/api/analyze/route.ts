@@ -1,8 +1,10 @@
-import { review } from "../../../lib/orchestrator";
+import { intelligence, assist } from "../../../lib/agents/intelligence";
 import { defaults } from "../../../lib/policy";
 import { z } from "zod";
 export const maxDuration = 90;
 const schema = z.object({
+  mode: z.enum(["review", "ask", "import", "strategy"]).default("review"),
+  question: z.string().max(1500).default(""),
   lines: z.array(z.string().trim().min(1)).min(1).max(300),
   book: z
     .array(
@@ -83,10 +85,13 @@ export async function POST(req: Request) {
           controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
       try {
-        const result = await review(lines, undefined, book, (stage) => {
-          if (stopped) throw Error();
-          send({ stage });
-        });
+        const result =
+          input.data.mode !== "review"
+            ? await assist(input.data.mode, lines, input.data.question, book)
+            : await intelligence(lines, book, (stage) => {
+                if (stopped) throw Error();
+                send({ stage });
+              });
         send(result);
       } catch (e) {
         const message = e instanceof Error ? e.message : "";

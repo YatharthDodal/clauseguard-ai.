@@ -12,12 +12,15 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "diff": "^10.0.1",
     "docx": "^9.22.0",
+    "docx-preview": "^0.4.1",
     "jszip": "^3.10.2",
     "lucide-react": "^1.97.0",
     "mammoth": "^1.13.1",
     "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

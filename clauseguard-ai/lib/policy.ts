@@ -41,6 +41,10 @@ export type Finding = {
   risk: string;
   decision?: string;
   quote?: string;
+  signals?: number[];
+  verification?: string;
+  impact?: string;
+  category?: string;
 };
 export function validate(
   r: number,

@@ -146,6 +146,17 @@ export async function review(
         row.status = "Review";
         row.reason += " Verify vendor reuse rights.";
       }
+      if (
+        rule === 6 &&
+        /will agree|to be (?:determined|agreed|decided)|separate (?:written )?addendum|mutually agreed (?:later|in the future)/i.test(
+          source,
+        )
+      ) {
+        escalate(
+          "Governing law or venue is deferred. Legal must confirm the forum.",
+        );
+        continue;
+      }
       if (rule === 6 && row.status !== "Pass") {
         escalate(row.reason + " Legal must select the forum.");
         continue;

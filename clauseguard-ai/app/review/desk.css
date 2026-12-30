@@ -1,0 +1,307 @@
+.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 212px;
+  background: #102e32;
+  padding: 25px 14px;
+  overflow: auto;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+}
+.rail a {
+  color: white;
+  text-decoration: none;
+  padding: 0 5px 12px;
+}
+.rail strong {
+  margin: 0;
+  font-size: 19px;
+}
+.rail small {
+  color: #8eb2b2;
+  font-size: 10px;
+  display: block;
+  margin: 25px 12px 9px;
+}
+.rail button,
+.dark .rail button {
+  border: 0;
+  background: none;
+  color: #deebeb;
+  width: 100%;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+  font-weight: 500;
+  font-size: 14px;
+}
+.rail button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rail button.current,
+.rail button:hover:enabled {
+  background: #215057;
+  color: #baffeb;
+}
+.rail button.current {
+  box-shadow: inset 3px 0 #6ee0bd;
+}
+.rail .appearance {
+  border-top: 1px solid #ffffff30;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #b2cccc;
+}
+.rail .appearance button {
+  width: auto;
+}
+main.workspace {
+  margin: 0 0 0 212px;
+  width: calc(100% - 212px);
+  max-width: none;
+  padding: 28px 2.3%;
+}
+.workspace > .bar {
+  gap: 7px;
+}
+.workspace > .bar > div {
+  flex: 1 1 245px;
+}
+.workspace > .bar :is(button, label) {
+  padding: 10px 11px;
+}
+.workspace h1 {
+  letter-spacing: -1px;
+}
+.workspace .startReview {
+  margin-top: clamp(48px, 13vh, 160px);
+}
+.startReview h1,
+.desk h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(32px, 3.4vw, 56px);
+  letter-spacing: -0.045em;
+}
+.workspace .choices {
+  border-radius: 18px;
+  box-shadow: 0 12px 36px #1934490a;
+}
+.workspace .choices > div {
+  padding: 48px 24px;
+}
+.workspace .choices h2 {
+  letter-spacing: -0.7px;
+}
+.workspace .choices button {
+  min-width: 165px;
+  justify-content: center;
+}
+.snapshot {
+  background: #e4f2ee;
+  border: 1px solid #cce3dc;
+  color: #154a47;
+  display: grid;
+  grid-template-columns: 0.8fr 1.7fr 1.3fr 1fr 1fr 1fr;
+  border-radius: 12px;
+  margin: 17px 0 10px;
+}
+.snapshot > div {
+  padding: 15px;
+  overflow-wrap: anywhere;
+}
+.snapshot small {
+  font-size: 10px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+.snapshot > div:first-child {
+  color: white;
+  background: #116b60;
+  border-radius: 11px;
+}
+.snapshot > div:first-child small {
+  color: #d4f9ed;
+}
+.snapshot > div:first-child b {
+  font-size: 18px;
+}
+.dark .snapshot {
+  background: #183b40;
+  color: white;
+  border-color: #365260;
+}
+.desk {
+  max-width: 1080px;
+  margin: 18px auto;
+  overflow-wrap: anywhere;
+}
+.desk h1 {
+  margin: 12px 0 20px;
+}
+.desk h2 {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+.desk section {
+  margin: 16px 0;
+  padding: 22px;
+}
+.desk section h2 {
+  margin: 0 0 12px;
+}
+.desk .bar {
+  justify-content: space-between;
+}
+.desk textarea,
+.desk select {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid #9fbaba;
+  padding: 14px;
+  font: 15px/1.5 Arial;
+  margin: 12px 0;
+}
+.desk textarea {
+  min-height: 110px;
+}
+.desk li {
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.record {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 15px 0;
+  border-bottom: 1px solid #75909238;
+}
+.record div {
+  flex: 1;
+}
+.record p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.workspace .metrics div {
+  padding: 13px;
+}
+.workspace .grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(386px, 1fr);
+  gap: 16px;
+}
+.workspace aside,
+.workspace article {
+  height: calc(100vh - 345px);
+  min-height: 530px;
+}
+@media (max-width: 1130px) {
+  .rail {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    padding: 10px;
+    gap: 3px;
+  }
+  .rail small {
+    display: none;
+  }
+  .rail a {
+    padding: 0 10px;
+  }
+  .rail button {
+    white-space: nowrap;
+  }
+  .rail .appearance {
+    border: none;
+    margin: 0;
+  }
+  main.workspace {
+    width: 100%;
+    padding: 20px;
+    margin: 0;
+  }
+  .snapshot {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 940px) {
+  .workspace aside {
+    height: auto;
+  }
+  .workspace article {
+    min-height: 325px;
+  }
+}
+@media (max-width: 620px) {
+  .snapshot {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .workspace .choices > div {
+    padding: 26px 10px;
+  }
+  .workspace .metrics div {
+    font-size: 12px;
+  }
+  .workspace .metrics b {
+    margin-right: 6px;
+  }
+  .workspace .heading {
+    white-space: normal;
+    text-align: left;
+  }
+  .workspace .bar > div {
+    flex-basis: 100%;
+  }
+}
+@media print {
+  .rail,
+  .desk button,
+  nextjs-portal {
+    display: none !important;
+  }
+  main.workspace {
+    margin: 0;
+    width: 100%;
+    padding: 0;
+  }
+  .desk section {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  html.dark body,
+  .dark .desk * {
+    background: white !important;
+    color: black !important;
+  }
+  .snapshot {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .snapshot * {
+    color: black !important;
+  }
+}
+.distribution {
+  display: grid;
+  grid-template-columns: 75px 1fr 30px;
+  gap: 20px;
+  align-items: center;
+  margin: 16px 0;
+}
+.distribution progress {
+  accent-color: #128879;
+}
+.distribution:first-of-type progress {
+  accent-color: #c8524a;
+}
+.rail .appearance {
+  padding-left: 28px;
+}
